@@ -1,0 +1,75 @@
+SE026 Lab 8 worksheet
+IPv4 VLSM planning and two-router delivery
+
+Name or student ID: Kong Sophanha
+Implementation used: offline workbench
+
+A Allocate the pool
+LAN A: h=6, 192.168.50.0/26, mask 255.255.255.192, interval .0-.63, usable .1-.62, broadcast .63, capacity 62
+LAN B: h=5, 192.168.50.64/27, mask 255.255.255.224, interval .64-.95, usable .65-.94, broadcast .95, capacity 30
+LAN C: h=4, 192.168.50.96/28, mask 255.255.255.240, interval .96-.111, usable .97-.110, broadcast .111, capacity 14
+Transit: h=2, 192.168.50.112/30, mask 255.255.255.252, interval .112-.115, usable .113-.114, broadcast .115, capacity 2
+Next smaller candidate: for A, /27 has only 30 usable (less than 60). For B, /28 has only 14 usable (less than 30).
+Alignment and non-overlap: the starts 0, 64, 96 and 112 are multiples of their block sizes 64, 32, 16 and 4. Each block starts after the previous one ends.
+Unallocated: .116-.255 (140 addresses). This is not one CIDR subnet; it splits into .116/30, .120/29 and .128/25.
+
+B Choose interface addresses and routes
+R1 LAN A address/prefix: 192.168.50.1/26
+PC-A address/prefix and gateway: 192.168.50.2/26, gateway 192.168.50.1
+R1 transit address/prefix: 192.168.50.113/30
+R2 transit address/prefix: 192.168.50.114/30
+R2 LAN B address/prefix: 192.168.50.65/27
+PC-B address/prefix and gateway: 192.168.50.66/27, gateway 192.168.50.65
+R1 route: 192.168.50.64/27 (255.255.255.224) via 192.168.50.114
+R2 return route: 192.168.50.0/26 (255.255.255.192) via 192.168.50.113
+Next hops: each next hop is the other router's address on the same /30 transit link, so it is directly reachable.
+
+C Establish a working baseline
+Prediction for PC-A to R1 LAN address: delivered.
+Observed result (model): [CONFIRM: delivered?]
+Prediction for PC-B to R2 LAN address: delivered.
+Observed result (model): [CONFIRM: delivered?]
+Prediction for PC-A to PC-B and reply: request and reply delivered.
+Observed (model): request PC-A > R1 > R2 > PC-B delivered. Reply PC-B > R2 > R1 > PC-A delivered.
+Correction needed: the workbench rejected some address and route entries because of their format. I re-entered the addresses without a prefix and the route destinations as network/prefix.
+
+D Change one setting at a time
+D1. PC-A prefix changed to /24.
+Prediction: local router test succeeds, remote test fails.
+Observed (model): PC-A to 192.168.50.1 delivered. PC-A to PC-B gave neighbour-failure at PC-A; PC-A made an on-link decision and no reply was attempted.
+Why correct routes did not help: the packet never reached R1, because PC-A treated 192.168.50.66 as a local neighbour instead of using its gateway.
+Restore: PC-A prefix set back to /26; request and reply delivered.
+
+D2. R2 return route disabled.
+Prediction: request succeeds, reply fails.
+Observed (model): request delivered at PC-B. Reply showed no-route at R2.
+Missing route: R2 had no route to 192.168.50.0/26 and there is no default route. A successful request only proves the forward path; the reply needs its own route back.
+Restore: R2 route enabled; request and reply delivered.
+
+E Growth planning
+The original /27 has 30 usable addresses, so it is not enough for 40.
+Revised plan: A 192.168.50.0/26, B 192.168.50.64/26, C 192.168.50.128/28, Transit 192.168.50.144/30.
+Changes: B mask becomes /26, LAN C and transit move. PC-B and R2 LAN use 255.255.255.192. R1 transit becomes .145, R2 transit .146. R1 route becomes 192.168.50.64/26 via .146. R2 route to 192.168.50.0/26 uses next hop .145.
+Workbench plan check (model): passed. This is planning only; interfaces were not reconfigured.
+
+F IPv6 interpretation
+Compressed: 2001:db8:50:10::20
+On-link: 2001:db8:50:10::40, because its first 64 bits (2001:db8:50:10) match the source. 2001:db8:50:20::40 differs in the fourth group.
+IPv4 rule: IPv6 has no broadcast address, and an ordinary IPv6 LAN uses a /64 instead of being sized with 2^h - 2.
+
+Final explanation
+A valid allocation means the blocks are large enough, aligned and do not overlap. Correct configuration means the interfaces, gateways and routes actually use that plan. Observed delivery means a test showed the request and reply arriving. In D2 the allocation was still valid, but a missing route stopped the reply. My results are workbench model results, not live device tests.
+
+G Branch-network handover
+Implementation/evidence mode: offline workbench, model observations.
+LAN purposes, capacities, spare: A (PC-A LAN) 62 usable, 2 spare. B (PC-B LAN) 30 usable, 0 spare. C (reserved) 14 usable, 2 spare beyond its demand of 12.
+Spare vs unallocated: spare addresses are inside an assigned LAN. Unallocated space (.116-.255) belongs to no subnet yet.
+Minimum blocks now: saves address space, but growth may force renumbering.
+Larger B reservation: avoids renumbering B later, but leaves addresses unused until needed.
+E change: B /27 to /26; C moves .96/28 to .128/28; transit moves .112/30 to .144/30; PC-B and R2 LAN masks, both transit addresses, R1 route mask and both next hops change.
+Order, access, risk (planning only): save configurations, arrange a maintenance window and console access, change transit, update the C reservation, change B masks, update routes, test. Changing transit can cut remote management of the far router.
+Acceptance: review addresses and routes; PC-A to R1 and PC-B to R2; PC-A to PC-B with reply.
+Upper-boundary check (on paper): 192.168.50.126 is inside 192.168.50.64/26, so R1's revised route covers it.
+Actual A-D baseline outcome and restored state (model): request and reply delivered; baseline saved in the page. Restored to the A-D baseline after E; request and reply delivered.
+Rollback trigger and baseline: any failed acceptance test. Restore the saved A-D addresses, masks, gateways and routes.
+One production check: audit for address conflicts.

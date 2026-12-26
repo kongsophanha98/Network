@@ -1,0 +1,21 @@
+G Branch-network design handover
+
+A small organisation is opening a branch. LAN A supports 60 interfaces, LAN B 30, and a reserved LAN C 12. R1 and R2 connect the two active LANs. The lab pool and counts in A already include router interfaces. The organisation needs a plan another technician can implement and check, not only a list of subnet answers.
+
+Explain the design decision
+
+1. Complete G in worksheet.txt using your own plan. Identify each LAN purpose, its capacity and current spare usable addresses. Distinguish spare addresses inside an allocated LAN from unallocated pool space. Explain why the minimum-size plan is valid now but may cause changes when LAN B grows to 40.
+
+2. Compare two choices: allocate the smallest adequate blocks now, or reserve a larger block for B before deployment. Give one advantage and one cost of each. Neither choice is universally best. Do not silently change the required A-D baseline; use E for the revised growth plan.
+
+Prepare the change and checks
+
+3. For the proposed E plan, list affected subnet masks, moved allocations, interface addresses and route destinations/next hops. State an implementation order and why the transit-address change can interrupt remote management. Plan a maintenance window and console access; do not carry out another configuration in this lab.
+
+4. State acceptance checks: address/route review; both local PC-to-router tests; and the forward/reverse remote exchange. Include an example host address near an upper usable boundary to check route coverage on paper. A test with only the first host can hide a route that covers too little of the LAN.
+
+5. State what would trigger rollback and what baseline must be saved. Record the actual A-D baseline result and label workbench results as model observations. A planned test is not an executed test. Leave devices or the workbench at the restored original baseline.
+
+State the deployment limits
+
+6. This simplified branch uses static IPv4 routes and two representative PCs. LAN C is reserved only. No Internet access, NAT, dynamic routing, security policy, redundancy or production address-conflict audit has been implemented. Name one further check needed before a real deployment. Do not describe successful model delivery as production readiness.
